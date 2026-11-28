@@ -407,6 +407,9 @@ The same four physical cells can use a `[2,2]` or `[4]` numerical layout:
     {"index":[0,1], "boundaryVertexIndices":[1,2,5,4]},
     {"index":[1,0], "boundaryVertexIndices":[3,4,7,6]},
     {"index":[1,1], "boundaryVertexIndices":[4,5,8,7]}
+  ],
+  "referenceGeometry": [
+    {"id":"wall", "name":"Reference wall", "type":"lines", "lineVertexIndices":[[0,1],[1,2]]}
   ]
 }
 ```
@@ -438,7 +441,35 @@ relative tolerance of `1e-12`; degenerate or unrepresentable extents are invalid
 Shell checks do not certify that distant triangles or different cells do not
 intersect; producers remain responsible for geometrically valid disjoint cells.
 
-Limits are 100,000 vertices and 600,000 vertex references per geometry, 512
+Optional `settings.referenceGeometry` describes visual landmarks such as blade
+outlines and surfaces. It requires physical `geometry` and uses **the same
+`geometry.vertices` array** as the numerical regions. Reuse existing vertices
+or append additional reference vertices; do not change cell connectivity.
+Each reference has a unique nonblank `id` (up to 128 characters), optional
+nonblank `name` (up to 1024 characters), and one of:
+
+- `type: "lines"` with `lineVertexIndices: [[a,b], ...]`, in either 2D or 3D.
+  Each pair explicitly defines one segment; loops are not closed automatically.
+- `type: "surface"` with `triangleVertexIndices: [[a,b,c], ...]`, in 3D only.
+  Open patches and disconnected surfaces are allowed. Closed-shell and outward
+  winding requirements apply to numerical polyhedra, not these references.
+
+References have no numerical index or value and do not enter analysis. Other
+reference-object fields are rejected. Connectivity must be nonempty, valid,
+nondegenerate and free of duplicate primitives within each reference object.
+At most 64 reference objects are accepted. The vertex/reference budgets include
+both cells and references. Routine discovery summarises references by name and
+count; per-item numerical responses omit reference geometry. The full geometry
+remains in the config and retained plot data.
+
+Physical plots draw reference lines in heavy grey and reference surfaces in
+opaque shaded grey, independently of cell colours and opacity. They appear on
+raw embeddings, correlation maps and regression maps. Logical views/slices omit
+the references. Interactive 3D uses the same scene as the PNG, with reference
+geometry always visible. References are retained for reproduction
+and count towards interactive scene complexity limits.
+
+Limits are 100,000 shared vertices and 600,000 vertex references per geometry, 512
 vertices per polygon, and 4096 triangles per polyhedron. Physical rendering is
 limited to 4096 cells. Invalid supplied geometry raises an error, including when
 logical rendering is requested; it never silently falls back to guessed geometry.
@@ -449,7 +480,7 @@ configured); `logical` uses array coordinates; `physical` requires geometry.
 `view: "blocks"` is the default physical overview (polygons or volumes).
 `slices` and `both` require rank three and select **logical** array planes, even
 when geometry exists; physical plane cuts/caps are not implemented. 3D
-`creaseAngle` is in degrees (default 1, range 0–180); coplanar triangulation
+`creaseAngle` is in degrees (default 15, range 0–180); coplanar triangulation
 diagonals are hidden while boundaries are outlined separately for each cell.
 `opacity` and `cameraDirection` apply to 3D overviews. Missing physical cells
 remain visible as grey polygons or unfilled volume outlines. Plot provenance
